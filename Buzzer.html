@@ -441,6 +441,7 @@
 
         switch (data.type) {
           case "welcome":
+            console.log("WELCOME TEAMS:", data.teams);
             if (Array.isArray(data.teams)) {
               renderHostTeams(data.teams);
             }
