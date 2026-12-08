@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MR Jeopardy — Player Buzzer</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #facc15;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #334155;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .badge.connected {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input.room-input {
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      font-size: 1.35rem;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      margin-top: 14px;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .team-chip {
+      padding: 11px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .team-chip.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    /* Buzzer Stage */
+    .player-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .player-team {
+      font-weight: 800;
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+
+    .player-room {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .buzzer-btn {
+      width: 100%;
+      aspect-ratio: 1 / 0.82;
+      min-height: 230px;
+      border-radius: 22px;
+      border: 4px solid rgba(255, 255, 255, 0.14);
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      user-select: none;
+      transition: transform 0.07s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .buzzer-btn .sub {
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      opacity: 0.92;
+      line-height: 1.35;
+    }
+
+    /* Buzzer Visual States */
+    .state-waiting {
+      background: #b45309;
+      border-color: #f59e0b;
+      cursor: not-allowed;
+    }
+
+    .state-armed {
+      background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8);
+      border-color: #93c5fd;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.55);
+    }
+
+    .state-armed:active {
+      transform: scale(0.96);
+    }
+
+    .state-winner {
+      background: radial-gradient(circle at 30% 30%, #10b981, #047857);
+      border-color: #6ee7b7;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.5);
+      cursor: default;
+    }
+
+    .state-locked {
+      background: #991b1b;
+      border-color: #f87171;
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">MR JEOPARDY BUZZER</div>
+      <div id="conn-badge" class="badge">Disconnected</div>
+    </div>
+
+    <div id="error-box" class="error-msg"></div>
+
+    <!-- STEP 1: ENTER ROOM CODE -->
+    <div id="step-room">
+      <label for="room-code">4-Character Room Code</label>
+      <input
+        id="room-code"
+        class="room-input"
+        type="text"
+        maxlength="6"
+        placeholder="e.g. 4829"
+        autocomplete="off"
+        autocapitalize="characters"
+      />
+      <button id="btn-connect" class="btn btn-primary">Connect to Game</button>
+    </div>
+
+    <!-- STEP 2: PICK OR ENTER TEAM NAME -->
+    <div id="step-team" class="hidden">
+      <div id="host-teams-wrap" class="hidden">
+        <label>Tap Your Team</label>
+        <div id="team-chips" class="team-grid"></div>
+      </div>
+
+      <label for="team-name" id="team-input-label">Your Team / Player Name</label>
+      <input
+        id="team-name"
+        type="text"
+        maxlength="24"
+        placeholder="Enter team name..."
+        autocomplete="off"
+      />
+      <button id="btn-join" class="btn btn-primary">Join Game</button>
+      <button id="btn-back-room" class="btn btn-secondary">Change Room Code</button>
+    </div>
+
+    <!-- STEP 3: LIVE BUZZER -->
+    <div id="step-buzzer" class="hidden">
+      <div class="player-bar">
+        <span id="display-team" class="player-team">Team</span>
+        <span id="display-room" class="player-room">Room ----</span>
+      </div>
+
+      <button id="buzzer-btn" class="buzzer-btn state-waiting" disabled>
+        <span id="buzzer-main">WAIT</span>
+        <span id="buzzer-sub" class="sub">Listen to the clue...</span>
+      </button>
+
+      <div class="hint">Tip: On a laptop, you can also press <strong>Spacebar</strong> to buzz.</div>
+      <button id="btn-leave" class="btn btn-secondary">Switch Team / Leave</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const PEER_PREFIX = "mrj-jeopardy-";
+      let peer = null;
+      let conn = null;
+      let roomCode = "";
+      let teamName = "";
+      let buzzerState = "waiting"; // waiting | armed | winner | locked
+      let hasBuzzedThisClue = false;
+
+      // DOM refs
+      const connBadge = document.getElementById("conn-badge");
+      const errorBox = document.getElementById("error-box");
+
+      const stepRoom = document.getElementById("step-room");
+      const stepTeam = document.getElementById("step-team");
+      const stepBuzzer = document.getElementById("step-buzzer");
+
+      const roomInput = document.getElementById("room-code");
+      const btnConnect = document.getElementById("btn-connect");
+
+      const hostTeamsWrap = document.getElementById("host-teams-wrap");
+      const teamChips = document.getElementById("team-chips");
+      const teamInputLabel = document.getElementById("team-input-label");
+      const teamInput = document.getElementById("team-name");
+      const btnJoin = document.getElementById("btn-join");
+      const btnBackRoom = document.getElementById("btn-back-room");
+
+      const displayTeam = document.getElementById("display-team");
+      const displayRoom = document.getElementById("display-room");
+      const buzzerBtn = document.getElementById("buzzer-btn");
+      const buzzerMain = document.getElementById("buzzer-main");
+      const buzzerSub = document.getElementById("buzzer-sub");
+      const btnLeave = document.getElementById("btn-leave");
+
+      function showError(msg) {
+        if (!msg) {
+          errorBox.style.display = "none";
+          errorBox.textContent = "";
+          return;
+        }
+        errorBox.textContent = msg;
+        errorBox.style.display = "block";
+      }
+
+      function showStep(step) {
+        stepRoom.classList.add("hidden");
+        stepTeam.classList.add("hidden");
+        stepBuzzer.classList.add("hidden");
+        step.classList.remove("hidden");
+      }
+
+      function setBadge(text, isConnected) {
+        connBadge.textContent = text;
+        connBadge.classList.toggle("connected", !!isConnected);
+      }
+
+      function setBuzzerVisual(state, mainText, subText) {
+        buzzerState = state;
+        buzzerBtn.className = "buzzer-btn state-" + state;
+        buzzerMain.textContent = mainText;
+        buzzerSub.textContent = subText;
+        buzzerBtn.disabled = state !== "armed";
+      }
+
+      function renderHostTeams(teams) {
+        teamChips.innerHTML = "";
+        if (!Array.isArray(teams) || teams.length === 0) {
+          hostTeamsWrap.classList.add("hidden");
+          teamInputLabel.textContent = "Your Team / Player Name";
+          return;
+        }
+        hostTeamsWrap.classList.remove("hidden");
+        teamInputLabel.textContent = "Or Enter Custom Team Name";
+
+        teams.forEach((name) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "team-chip";
+          chip.textContent = name;
+          chip.addEventListener("click", () => {
+            document.querySelectorAll(".team-chip").forEach((c) => c.classList.remove("selected"));
+            chip.classList.add("selected");
+            teamInput.value = name;
+          });
+          teamChips.appendChild(chip);
+        });
+      }
+
+      function handleHostMessage(data) {
+        if (!data || typeof data !== "object") return;
+
+        switch (data.type) {
+          case "welcome":
+            if (Array.isArray(data.teams)) {
+              renderHostTeams(data.teams);
+            }
+            if (data.state) {
+              applyStatePacket(data.state);
+            }
+            break;
+
+          case "state":
+            applyStatePacket(data);
+            break;
+
+          case "winner":
+            if (data.team && data.team.toLowerCase() === teamName.toLowerCase()) {
+              setBuzzerVisual("winner", "YOU'RE IN!", "Answer the question now!");
+            } else {
+              const winnerName = data.team || "Another team";
+              setBuzzerVisual("locked", "LOCKED OUT", winnerName + " buzzed first");
+            }
+            break;
+
+          case "lock_team":
+            if (data.team && data.team.toLowerCase() === teamName.toLowerCase()) {
+              hasBuzzedThisClue = true;
+              setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
+            }
+            break;
+        }
+      }
+
+      function applyStatePacket(pkt) {
+        const status = pkt.status || "waiting";
+        const lockedTeams = Array.isArray(pkt.lockedTeams) ? pkt.lockedTeams : [];
+        const isMyTeamLocked = lockedTeams.some(
+          (t) => String(t).toLowerCase() === teamName.toLowerCase()
+        );
+
+        if (status === "waiting") {
+          hasBuzzedThisClue = false;
+          setBuzzerVisual("waiting", "WAIT", pkt.message || "Listen to the clue...");
+        } else if (status === "armed") {
+          if (isMyTeamLocked || hasBuzzedThisClue) {
+            setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
+          } else {
+            setBuzzerVisual("armed", "BUZZ!", "Tap now to answer!");
+          }
+        } else if (status === "locked") {
+          if (pkt.winner && pkt.winner.toLowerCase() === teamName.toLowerCase()) {
+            setBuzzerVisual("winner", "YOU'RE IN!", "Answer the question now!");
+          } else {
+            const who = pkt.winner ? pkt.winner + " buzzed first" : "Buzzers locked";
+            setBuzzerVisual("locked", "LOCKED OUT", who);
+          }
+        }
+      }
+
+      function connectToRoom(rawCode) {
+        const code = String(rawCode || "").trim().toUpperCase();
+        if (!code) {
+          showError("Please enter the room code shown on the teacher's screen.");
+          return;
+        }
+
+        if (typeof Peer === "undefined") {
+          showError("PeerJS library failed to load. Check your internet connection and reload.");
+          return;
+        }
+
+        showError("");
+        roomCode = code;
+        btnConnect.disabled = true;
+        btnConnect.textContent = "Connecting...";
+        setBadge("Connecting...", false);
+
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+        }
+
+        peer = new Peer();
+
+        peer.on("open", () => {
+          conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+
+          const timeout = setTimeout(() => {
+            if (!conn || !conn.open) {
+              btnConnect.disabled = false;
+              btnConnect.textContent = "Connect to Game";
+              setBadge("Disconnected", false);
+              showError("Could not find Room " + roomCode + ". Check the code on screen and try again.");
+            }
+          }, 7000);
+
+          conn.on("open", () => {
+            clearTimeout(timeout);
+            btnConnect.disabled = false;
+            btnConnect.textContent = "Connect to Game";
+            setBadge("Connected • " + roomCode, true);
+            showError("");
+            conn.send({ type: "hello" });
+            showStep(stepTeam);
+          });
+
+          conn.on("data", handleHostMessage);
+
+          conn.on("close", () => {
+            setBadge("Disconnected", false);
+            showError("Disconnected from host game.");
+            showStep(stepRoom);
+          });
+
+          conn.on("error", () => {
+            clearTimeout(timeout);
+            btnConnect.disabled = false;
+            btnConnect.textContent = "Connect to Game";
+            setBadge("Disconnected", false);
+            showError("Connection error. Verify the room code and try again.");
+          });
+        });
+
+        peer.on("error", (err) => {
+          btnConnect.disabled = false;
+          btnConnect.textContent = "Connect to Game";
+          setBadge("Disconnected", false);
+          if (err && err.type === "peer-unavailable") {
+            showError("Room " + roomCode + " is not open. Make sure Phone Buzzers are enabled on the host.");
+          } else {
+            showError("Network error: " + (err.message || err.type || "Unable to connect"));
+          }
+        });
+      }
+
+      function joinWithTeam() {
+        const name = teamInput.value.trim();
+        if (!name) {
+          showError("Please select or enter a team name.");
+          return;
+        }
+        if (!conn || !conn.open) {
+          showError("Connection lost. Please reconnect to the room.");
+          showStep(stepRoom);
+          return;
+        }
+
+        showError("");
+        teamName = name;
+        hasBuzzedThisClue = false;
+        displayTeam.textContent = teamName;
+        displayRoom.textContent = "Room " + roomCode;
+
+        conn.send({
+          type: "join",
+          team: teamName
+        });
+
+        setBuzzerVisual("waiting", "WAIT", "Waiting for next clue...");
+        showStep(stepBuzzer);
+      }
+
+      function sendBuzz() {
+        if (buzzerState !== "armed" || !conn || !conn.open) return;
+
+        if (navigator.vibrate) {
+          navigator.vibrate(60);
+        }
+
+        // Optimistically show pending feedback while host confirms first buzz
+        setBuzzerVisual("waiting", "BUZZED!", "Checking who was fastest...");
+
+        conn.send({
+          type: "buzz",
+          team: teamName,
+          clientTs: Date.now()
+        });
+      }
+
+      // Event Listeners
+      btnConnect.addEventListener("click", () => connectToRoom(roomInput.value));
+      roomInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") connectToRoom(roomInput.value);
+      });
+
+      btnJoin.addEventListener("click", joinWithTeam);
+      teamInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") joinWithTeam();
+      });
+
+      btnBackRoom.addEventListener("click", () => {
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+        }
+        setBadge("Disconnected", false);
+        showError("");
+        showStep(stepRoom);
+      });
+
+      btnLeave.addEventListener("click", () => {
+        showError("");
+        showStep(stepTeam);
+      });
+
+      buzzerBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        sendBuzz();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!stepBuzzer.classList.contains("hidden") && (e.code === "Space" || e.code === "Enter")) {
+          if (buzzerState === "armed") {
+            e.preventDefault();
+            sendBuzz();
+          }
+        }
+      });
+
+      // Auto-fill ?room=XXXX from QR code URL
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get("room");
+      if (urlRoom) {
+        roomInput.value = urlRoom.trim().toUpperCase();
+        connectToRoom(roomInput.value);
+      }
+    })();
+  </script>
+</body>
+</html>
