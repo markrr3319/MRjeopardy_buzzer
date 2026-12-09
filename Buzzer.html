@@ -314,7 +314,7 @@
     <!-- STEP 2: PICK OR ENTER TEAM NAME -->
     <div id="step-team" class="hidden">
       <div id="host-teams-wrap" class="hidden">
-        <label>Tap Your Team</label>
+        <label>Player/Teams already in game</label>
         <div id="team-chips" class="team-grid"></div>
       </div>
 
@@ -420,7 +420,7 @@
           return;
         }
         hostTeamsWrap.classList.remove("hidden");
-        teamInputLabel.textContent = "Or Enter Custom Team Name";
+        teamInputLabel.textContent = "Tap name above to join team OR Enter Your Name below";
 
         teams.forEach((name) => {
           const chip = document.createElement("button");
