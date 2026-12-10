@@ -488,7 +488,7 @@
 
         if (status === "waiting") {
           hasBuzzedThisClue = false;
-          setBuzzerVisual("waiting", "WAIT", pkt.message || "Listen to the clue...");
+          setBuzzerVisual("waiting", "WAIT", pkt.message || "for the clue...");
         } else if (status === "armed") {
           if (isMyTeamLocked || hasBuzzedThisClue) {
             setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
