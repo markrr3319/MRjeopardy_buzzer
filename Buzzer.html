@@ -420,28 +420,36 @@
       }
 
       function renderHostTeams(teams) {
-        teamChips.innerHTML = "";
-        if (!Array.isArray(teams) || teams.length === 0) {
-          hostTeamsWrap.classList.add("hidden");
-          teamInputLabel.textContent = "Your Team / Player Name";
-          return;
-        }
-        hostTeamsWrap.classList.remove("hidden");
-        teamInputLabel.textContent = "Tap name above to join team OR Enter Your Name below";
+		teamChips.innerHTML = "";
+		const activeTeams = Array.isArray(teams)
+		  ? teams.filter((name) => {
+			  const trimmed = String(name || "").trim();
+			  return trimmed !== "" && !/^(Team|Player|Group|Contestant)\s*\d*$/i.test(trimmed);
+			})
+		  : [];
 
-        teams.forEach((name) => {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "team-chip";
-          chip.textContent = name;
-          chip.addEventListener("click", () => {
-            document.querySelectorAll(".team-chip").forEach((c) => c.classList.remove("selected"));
-            chip.classList.add("selected");
-            teamInput.value = name;
-          });
-          teamChips.appendChild(chip);
-        });
-      }
+		if (activeTeams.length === 0) {
+		  hostTeamsWrap.classList.add("hidden");
+		  teamInputLabel.textContent = "Your Team / Player Name";
+		  return;
+		}
+
+		hostTeamsWrap.classList.remove("hidden");
+		teamInputLabel.textContent = "Tap a team above OR enter your name below";
+
+		activeTeams.forEach((name) => {
+		  const chip = document.createElement("button");
+		  chip.type = "button";
+		  chip.className = "team-chip";
+		  chip.textContent = name;
+		  chip.addEventListener("click", () => {
+			document.querySelectorAll(".team-chip").forEach((c) => c.classList.remove("selected"));
+			chip.classList.add("selected");
+			teamInput.value = name;
+		  });
+		  teamChips.appendChild(chip);
+		});
+	  }
 
       function handleHostMessage(data) {
         if (!data || typeof data !== "object") return;
