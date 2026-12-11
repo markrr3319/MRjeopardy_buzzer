@@ -327,14 +327,13 @@
         autocomplete="off"
       />
       <button id="btn-join" class="btn btn-primary">Join Game</button>
-      <button id="btn-back-room" class="btn btn-secondary">Change Room Code</button>
+      <button id="btn-back-room" class="btn btn-secondary">Exit</button>
     </div>
 
     <!-- STEP 3: LIVE BUZZER -->
     <div id="step-buzzer" class="hidden">
       <div class="player-bar">
-        <span id="display-team" class="player-team">Team</span>
-        <span id="display-room" class="player-room">Room ----</span>
+        <span id="display-team" class="player-team">Team</span>      
       </div>
 
       <button id="buzzer-btn" class="buzzer-btn state-waiting" disabled>
@@ -343,7 +342,7 @@
       </button>
 
       <div class="hint">Tip: On a laptop, you can also press <strong>Spacebar</strong> to buzz.</div>
-      <button id="btn-leave" class="btn btn-secondary">Switch Team / Leave</button>
+      <button id="btn-leave" class="btn btn-secondary">Change name/team or Exit</button>
     </div>
   </div>
 
@@ -604,7 +603,7 @@
         teamName = name;
         hasBuzzedThisClue = false;
         displayTeam.textContent = teamName;
-        displayRoom.textContent = "Room " + roomCode;
+        if (displayRoom.textContent = "Room " + roomCode;)
 
         conn.send({
           type: "join",
