@@ -519,11 +519,9 @@
 
         showError("");
         roomCode = code;
-		btnConnect.disabled = true;
-		btnConnect.textContent = "Connecting...";
-		btnJoin.disabled = true;
-		btnJoin.textContent = "Connecting...";
-		setBadge("Connecting...", false);
+        btnConnect.disabled = true;
+        btnConnect.textContent = "Connecting...";
+        setBadge("Connecting...", false);
 
         if (peer) {
           try { peer.destroy(); } catch (e) {}
@@ -535,63 +533,52 @@
           conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
 
           const timeout = setTimeout(() => {
-			if (!conn || !conn.open) {
-			  btnConnect.disabled = false;
-			  btnConnect.textContent = "Connect to Game";
-			  btnJoin.disabled = false;
-			  btnJoin.textContent = "Join Game";
-			  setBadge("Disconnected", false);
-			  showStep(stepRoom);
-			  showError("Could not find Room " + roomCode + ". Check the code on screen and try again.");
-			}
-		  }, 7000);
+            if (!conn || !conn.open) {
+              btnConnect.disabled = false;
+              btnConnect.textContent = "Connect to Game";
+              setBadge("Disconnected", false);
+              showError("Could not find Room " + roomCode + ". Check the code on screen and try again.");
+            }
+          }, 7000);
 
-		  conn.on("open", () => {
-			clearTimeout(timeout);
-			btnConnect.disabled = false;
-			btnConnect.textContent = "Connect to Game";
-			btnJoin.disabled = false;
-			btnJoin.textContent = "Join Game";
-			setBadge("Connected · " + roomCode, true);
-			showError("");
-			conn.send({ type: "hello" });
-			showStep(stepTeam);
-		  });
+          conn.on("open", () => {
+            clearTimeout(timeout);
+            btnConnect.disabled = false;
+            btnConnect.textContent = "Connect to Game";
+            setBadge("Connected • " + roomCode, true);
+            showError("");
+            conn.send({ type: "hello" });
+            showStep(stepTeam);
+          });
 
-		  conn.on("data", handleHostMessage);
+          conn.on("data", handleHostMessage);
 
-		  conn.on("close", () => {
-			setBadge("Disconnected", false);
-			showError("Disconnected from host game.");
-			showStep(stepRoom);
-		  });
+          conn.on("close", () => {
+            setBadge("Disconnected", false);
+            showError("Disconnected from host game.");
+            showStep(stepRoom);
+          });
 
-		  conn.on("error", () => {
-			clearTimeout(timeout);
-			btnConnect.disabled = false;
-			btnConnect.textContent = "Connect to Game";
-			btnJoin.disabled = false;
-			btnJoin.textContent = "Join Game";
-			setBadge("Disconnected", false);
-			showStep(stepRoom);
-			showError("Connection error. Verify the room code and try again.");
-		  });
-		});
+          conn.on("error", () => {
+            clearTimeout(timeout);
+            btnConnect.disabled = false;
+            btnConnect.textContent = "Connect to Game";
+            setBadge("Disconnected", false);
+            showError("Connection error. Verify the room code and try again.");
+          });
+        });
 
-		peer.on("error", (err) => {
-		  btnConnect.disabled = false;
-		  btnConnect.textContent = "Connect to Game";
-		  btnJoin.disabled = false;
-		  btnJoin.textContent = "Join Game";
-		  setBadge("Disconnected", false);
-		  showStep(stepRoom);
-		  if (err && err.type === "peer-unavailable") {
-			showError("Room " + roomCode + " is not open. Make sure Phone Buzzers are enabled on the host.");
-		  } else {
-			showError("Network error: " + (err.message || err.type || "Unable to connect"));
-		  }
-		});
-	  }
+        peer.on("error", (err) => {
+          btnConnect.disabled = false;
+          btnConnect.textContent = "Connect to Game";
+          setBadge("Disconnected", false);
+          if (err && err.type === "peer-unavailable") {
+            showError("Room " + roomCode + " is not open. Make sure Phone Buzzers are enabled on the host.");
+          } else {
+            showError("Network error: " + (err.message || err.type || "Unable to connect"));
+          }
+        });
+      }
 
       function joinWithTeam() {
         const name = teamInput.value.trim();
@@ -674,15 +661,14 @@
             sendBuzz();
           }
         }
-      });Z
+      });
 
       // Auto-fill ?room=XXXX from QR code URL
       const params = new URLSearchParams(window.location.search);
       const urlRoom = params.get("room");
-		if (urlRoom) {
-			roomInput.value = urlRoom.trim().toUpperCase();
-			showStep(stepTeam);
-			connectToRoom(roomInput.value);
+      if (urlRoom) {
+        roomInput.value = urlRoom.trim().toUpperCase();
+        connectToRoom(roomInput.value);
       }
     })();
   </script>
