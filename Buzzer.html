@@ -338,8 +338,8 @@
 
       <button id="buzzer-btn" class="buzzer-btn state-waiting" disabled>
         <span id="buzzer-main">WAIT</span>
-        <span id="buzzer-sub" class="sub">for the clue to appear</span>
-		<span id="buzzer-sub" class="sub">then tap to BUZZ in...</span>
+        <span id="buzzer-sub" class="sub">for the clue and</span>
+		<span id="buzzer-suba" class="sub">this button turns BLUE...</span>
       </button>
 
       <div class="hint">Tip: On a laptop, you can also press <strong>Spacebar</strong> to buzz.</div>
@@ -380,6 +380,7 @@
       const buzzerBtn = document.getElementById("buzzer-btn");
       const buzzerMain = document.getElementById("buzzer-main");
       const buzzerSub = document.getElementById("buzzer-sub");
+	  const buzzerSuba = document.getElementById("buzzer-suba");
       const btnLeave = document.getElementById("btn-leave");
 	const elBuzzerTitle = document.querySelector(".header .title");
 	const DEFAULT_BUZZER_TITLE = elBuzzerTitle ? elBuzzerTitle.textContent.trim() : "MR JEOPARDY BUZZER";
@@ -481,7 +482,7 @@
           case "lock_team":
             if (data.team && data.team.toLowerCase() === teamName.toLowerCase()) {
               hasBuzzedThisClue = true;
-              setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
+              setBuzzerVisual("locked", "LOCKED OUT", "You already attempted this clue");
             }
             break;
         }
@@ -499,7 +500,7 @@
           setBuzzerVisual("waiting", "WAIT", pkt.message || "for the clue...");
         } else if (status === "armed") {
           if (isMyTeamLocked || hasBuzzedThisClue) {
-            setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
+            setBuzzerVisual("locked", "LOCKED OUT", "You already attempted this clue");
           } else {
             setBuzzerVisual("armed", "BUZZ!", "Tap now to answer!");
           }
@@ -611,7 +612,7 @@
           team: teamName
         });
 
-        setBuzzerVisual("waiting", "WAIT", "Waiting for next clue...");
+        setBuzzerVisual("waiting", "WAIT", "for next clue");
         showStep(stepBuzzer);
       }
 
