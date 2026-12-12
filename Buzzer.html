@@ -336,14 +336,15 @@
         <span id="display-team" class="player-team">Team</span>      
       </div>
 
-      <button id="buzzer-btn" class="buzzer-btn state-waiting" disabled>
-        <span id="buzzer-main">WAIT</span>
-        <span id="buzzer-sub" class="sub">for the clue and</span>
-		<span id="buzzer-suba" class="sub">this button turns BLUE...</span>
-      </button>
+		<button id="buzzer-btn" class="buzzer-btn state-waiting" disabled>
+			<span id="buzzer-main">WAIT</span>
+			<span id="buzzer-sub" class="sub">for the clue and</span>
+			<span id="buzzer-sub2" class="sub" style="margin-top: 4px; opacity: 0.9;">Screen Turns BLUE!</span>
+		</button>
+
 
       <div class="hint">Tip: On a laptop, you can also press <strong>Spacebar</strong> to buzz.</div>
-      <button id="btn-leave" class="btn btn-secondary">Change name/team or EXIT</button>
+      <button id="btn-leave" class="btn btn-secondary">Change name/team or Exit</button>
     </div>
   </div>
 
@@ -380,7 +381,6 @@
       const buzzerBtn = document.getElementById("buzzer-btn");
       const buzzerMain = document.getElementById("buzzer-main");
       const buzzerSub = document.getElementById("buzzer-sub");
-	  const buzzerSuba = document.getElementById("buzzer-suba");
       const btnLeave = document.getElementById("btn-leave");
 	const elBuzzerTitle = document.querySelector(".header .title");
 	const DEFAULT_BUZZER_TITLE = elBuzzerTitle ? elBuzzerTitle.textContent.trim() : "MR JEOPARDY BUZZER";
@@ -412,14 +412,18 @@
         connBadge.classList.toggle("connected", !!isConnected);
       }
 
-      function setBuzzerVisual(state, mainText, subText, subTexta) {
-        buzzerState = state;
-        buzzerBtn.className = "buzzer-btn state-" + state;
-        buzzerMain.textContent = mainText;
-        buzzerSub.textContent = subText;
-		buzzerSuba.textContent = subTexta;
-        buzzerBtn.disabled = state !== "armed";
-      }
+	  function setBuzzerVisual(state, mainText, subText) {
+		buzzerState = state;
+		buzzerBtn.className = "buzzer-btn state-" + state;
+		buzzerMain.textContent = mainText;
+		buzzerSub.textContent = subText;
+		const buzzerSub2 = document.getElementById("buzzer-sub2");
+		if (buzzerSub2) {
+			buzzerSub2.textContent = state === "waiting" ? "and Screen Turns BLUE!" : "";
+			buzzerSub2.style.display = state === "waiting" ? "" : "none";
+		}
+		buzzerBtn.disabled = state !== "armed";
+	  }
 
       function renderHostTeams(teams) {
 		teamChips.innerHTML = "";
@@ -483,7 +487,7 @@
           case "lock_team":
             if (data.team && data.team.toLowerCase() === teamName.toLowerCase()) {
               hasBuzzedThisClue = true;
-              setBuzzerVisual("locked", "LOCKED OUT", "You already attempted this clue");
+              setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
             }
             break;
         }
@@ -501,7 +505,7 @@
           setBuzzerVisual("waiting", "WAIT", pkt.message || "for the clue...");
         } else if (status === "armed") {
           if (isMyTeamLocked || hasBuzzedThisClue) {
-            setBuzzerVisual("locked", "LOCKED OUT", "You already attempted this clue");
+            setBuzzerVisual("locked", "LOCKED OUT", "Already attempted this clue");
           } else {
             setBuzzerVisual("armed", "BUZZ!", "Tap now to answer!");
           }
@@ -613,7 +617,7 @@
           team: teamName
         });
 
-        setBuzzerVisual("waiting", "WAIT", "for next clue");
+        setBuzzerVisual("waiting", "WAIT", "Waiting for next clue...");
         showStep(stepBuzzer);
       }
 
