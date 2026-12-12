@@ -412,11 +412,12 @@
         connBadge.classList.toggle("connected", !!isConnected);
       }
 
-      function setBuzzerVisual(state, mainText, subText) {
+      function setBuzzerVisual(state, mainText, subText, subTexta) {
         buzzerState = state;
         buzzerBtn.className = "buzzer-btn state-" + state;
         buzzerMain.textContent = mainText;
         buzzerSub.textContent = subText;
+		buzzerSuba.textContent = subTexta;
         buzzerBtn.disabled = state !== "armed";
       }
 
